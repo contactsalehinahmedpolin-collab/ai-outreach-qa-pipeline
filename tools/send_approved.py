@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Approved-Only Spacemail Cold Outreach Sender (DISABLED BY DEFAULT / DRY-RUN DEFAULT).
+"""Approved-Only SMTP Cold Outreach Sender (DISABLED BY DEFAULT / DRY-RUN DEFAULT).
 
-Wired to ~/sapphire-brain/engine/out/APPROVE_HERE.csv and the 3 Spaceship Spacemail
-inboxes in ~/sapphire-brain/.secrets/spacemail_inboxes.json:
+Wired to ~/sapphire-brain/engine/out/APPROVE_HERE.csv and the 3 sending
+inboxes in ~/.config/outreach/inboxes.json (git-ignored, outside the repo):
   - sender1@your-sending-domain.example
   - sender2@your-sending-domain.example
   - sender3@your-sending-domain.example
@@ -48,6 +48,7 @@ from common import (
 )
 from build_today_dashboard import APPROVE_COLS, APPROVE_CSV, render_today_html
 
+SENDING_DOMAIN = os.environ.get("SENDING_DOMAIN", "your-sending-domain.example").lower()
 SECRETS_FILE = BRAIN / ".secrets" / "spacemail_inboxes.json"
 STATE_FILE = BRAIN / "outbox" / "spacemail_approved_state.json"
 SENT_LOG = BRAIN / "outbox" / "sent.log"
@@ -102,12 +103,12 @@ def recipient_window_ok(country: str) -> tuple[bool, str]:
 
 def load_secrets() -> dict:
     if not SECRETS_FILE.exists():
-        raise FileNotFoundError(f"Missing Spacemail secrets file: {SECRETS_FILE}")
+        raise FileNotFoundError(f"Missing SMTP secrets file: {SECRETS_FILE}")
     cfg = json.loads(SECRETS_FILE.read_text(encoding="utf-8"))
-    # Enforce your-sending-domain.example (three p's) only — never gmail or main brand domain
+    # Enforce the configured SENDING_DOMAIN only — never gmail or main brand domain
     allowed = {}
     for addr, meta in (cfg.get("inboxes") or {}).items():
-        if addr.lower().endswith("@your-sending-domain.example"):
+        if addr.lower().endswith("@" + SENDING_DOMAIN):
             allowed[addr.lower()] = meta
     cfg["inboxes"] = allowed
     return cfg
@@ -198,7 +199,7 @@ def validate_copy(subject: str, body: str) -> list[str]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Approved-only Spacemail sender for APPROVE_HERE.csv")
+    ap = argparse.ArgumentParser(description="Approved-only SMTP sender for APPROVE_HERE.csv")
     ap.add_argument("--csv", type=Path, default=APPROVE_CSV)
     ap.add_argument("--live", action="store_true", help="Actually send approved rows (default is dry-run)")
     ap.add_argument("--max-sends", type=int, default=9, help="Max sends in this invocation")
@@ -323,7 +324,7 @@ def main() -> int:
         msg["From"] = f"{sender_meta.get('name', 'Salehin Ahmed')} <{sender}>"
         msg["To"] = recipient
         msg["Date"] = email.utils.formatdate(localtime=True)
-        msg_id = email.utils.make_msgid(domain="your-sending-domain.example")
+        msg_id = email.utils.make_msgid(domain=SENDING_DOMAIN)
         msg["Message-ID"] = msg_id
 
         try:

@@ -15,7 +15,7 @@ LANES = [
         "description": (
             "Find independent US/UK/AU physical-product DTC brands from Shark Tank alumni lists, "
             "Dragons' Den UK/AU alumni, Kickstarter funded physical goods, and Product Hunt hardware/consumer launches "
-            "that are NOT household names and appear in the $8K-$80K/month band."
+            "that are NOT household names and appear in the mid-sized monthly-revenue band."
         ),
         "subniches": [
             "Shark Tank seasons 8-15 small consumer products and accessories",
